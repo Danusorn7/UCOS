@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Longevity Skincare Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d1a; --card: #16162a;
+    --p: #7b2fff; --r: #ff4d6d; --b: #00d4ff; --g: #00e676; --gold: #ffd700;
+    --text: #f0f0ff; --muted: #8888aa;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Kanit',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; overflow-x:hidden; }
+
+  #particles { position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden; }
+  .particle { position:absolute; border-radius:50%; animation:floatUp linear infinite; opacity:.12; }
+  @keyframes floatUp {
+    0%   { transform:translateY(110vh) rotate(0deg); opacity:0; }
+    10%  { opacity:.12; }
+    90%  { opacity:.12; }
+    100% { transform:translateY(-120px) rotate(720deg); opacity:0; }
+  }
+
+  .screen { display:none; min-height:100vh; position:relative; z-index:1; }
+  .screen.active { display:flex; flex-direction:column; }
+
+  /* ── WELCOME ── */
+  #welcome {
+    align-items:center; justify-content:center;
+    background:radial-gradient(ellipse at 50% 0%,#2a0a3a,var(--bg) 60%);
+    padding:2rem; text-align:center;
+  }
+  .logo { font-size:5rem; animation:popIn .6s cubic-bezier(.34,1.56,.64,1) both, glowPulse 2.5s ease-in-out infinite .7s; }
+  @keyframes popIn { from{transform:scale(0);opacity:0} to{transform:scale(1);opacity:1} }
+  @keyframes glowPulse { 0%,100%{filter:drop-shadow(0 0 20px #ff4d6d80)} 50%{filter:drop-shadow(0 0 50px #ff4d6dcc)} }
+
+  .title-main {
+    font-size:clamp(2rem,6vw,3.5rem); font-weight:900; line-height:1.1;
+    background:linear-gradient(135deg,var(--b),var(--p),var(--r));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+    margin:.5rem 0;
+  }
+  .title-sub { color:var(--muted); font-size:clamp(.85rem,2.5vw,1.1rem); margin-bottom:2rem; }
+  .badges { display:flex; gap:.75rem; justify-content:center; flex-wrap:wrap; margin-bottom:2rem; }
+  .badge {
+    background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12);
+    border-radius:50px; padding:.35rem 1.1rem; font-size:.85rem; color:var(--muted);
+  }
+  .badge b { color:var(--text); }
+
+  /* Name Input */
+  .name-box {
+    background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.1);
+    border-radius:20px; padding:1.5rem; max-width:380px; width:100%; margin-bottom:1.5rem;
+  }
+  .name-box label { display:block; font-size:.9rem; color:var(--muted); margin-bottom:.6rem; font-weight:600; }
+  .name-input {
+    width:100%; background:rgba(255,255,255,.08); border:2px solid rgba(255,255,255,.12);
+    border-radius:12px; padding:.75rem 1rem; color:var(--text);
+    font-family:'Kanit',sans-serif; font-size:1.1rem; font-weight:600;
+    outline:none; transition:border-color .2s;
+  }
+  .name-input:focus { border-color:var(--p); }
+  .name-input::placeholder { color:var(--muted); font-weight:400; }
+
+  .btn-start {
+    background:linear-gradient(135deg,var(--p),var(--r));
+    color:#fff; border:none; cursor:pointer;
+    font-family:'Kanit',sans-serif; font-size:1.3rem; font-weight:700;
+    padding:1rem 3rem; border-radius:50px;
+    box-shadow:0 8px 30px rgba(123,47,255,.5);
+    transition:all .2s; letter-spacing:.03em;
+  }
+  .btn-start:hover { transform:translateY(-3px) scale(1.04); box-shadow:0 12px 40px rgba(123,47,255,.7); }
+  .btn-start:active { transform:scale(.97); }
+  .btn-start:disabled { opacity:.5; cursor:not-allowed; transform:none; }
+
+  /* ── QUIZ ── */
+  #quiz { background:var(--bg); }
+  .quiz-header {
+    background:rgba(22,22,42,.9); backdrop-filter:blur(10px);
+    border-bottom:1px solid rgba(255,255,255,.06);
+    padding:.8rem 1.5rem; display:flex; align-items:center; gap:1rem;
+    position:sticky; top:0; z-index:10;
+  }
+  .q-counter { background:linear-gradient(135deg,var(--p),var(--r)); border-radius:50px; padding:.3rem 1rem; font-weight:700; font-size:.9rem; white-space:nowrap; }
+  .prog-wrap { flex:1; height:8px; background:rgba(255,255,255,.08); border-radius:50px; overflow:hidden; }
+  .prog-fill { height:100%; background:linear-gradient(90deg,var(--p),var(--r)); border-radius:50px; transition:width .5s cubic-bezier(.4,0,.2,1); }
+  .score-disp { background:rgba(255,255,255,.06); border-radius:50px; padding:.3rem 1rem; font-weight:700; font-size:.9rem; white-space:nowrap; color:var(--gold); }
+
+  .timer-section { display:flex; justify-content:center; padding:1.5rem 1rem .5rem; }
+  .timer-ring { position:relative; width:90px; height:90px; }
+  .timer-ring svg { transform:rotate(-90deg); width:90px; height:90px; }
+  .t-bg { fill:none; stroke:rgba(255,255,255,.08); stroke-width:6; }
+  .t-arc { fill:none; stroke-width:6; stroke-linecap:round; transition:stroke-dashoffset 1s linear,stroke .3s; stroke-dasharray:251.2; stroke-dashoffset:0; }
+  .t-num { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:1.8rem; font-weight:900; transition:color .3s; }
+
+  .q-area { padding:1rem 1.5rem 2rem; max-width:820px; margin:0 auto; width:100%; }
+  .q-chip { display:inline-block; border:1px solid var(--b); color:var(--b); font-size:.8rem; font-weight:700; padding:.2rem .8rem; border-radius:50px; margin-bottom:.8rem; letter-spacing:.08em; }
+  .q-text { font-size:clamp(1.1rem,3vw,1.5rem); font-weight:700; line-height:1.5; margin-bottom:1.5rem; }
+
+  .ans-grid { display:grid; grid-template-columns:1fr 1fr; gap:.75rem; }
+  @media(max-width:520px){ .ans-grid{ grid-template-columns:1fr; } }
+
+  .ans-btn {
+    display:flex; align-items:center; gap:.9rem;
+    padding:1rem 1.2rem; border-radius:16px; border:2px solid transparent;
+    cursor:pointer; font-family:'Kanit',sans-serif;
+    font-size:clamp(.95rem,2.5vw,1.1rem); font-weight:600;
+    text-align:left; color:#fff; transition:all .18s; position:relative; overflow:hidden;
+  }
+  .ans-btn::before { content:''; position:absolute; inset:0; background:rgba(255,255,255,0); transition:background .15s; }
+  .ans-btn:hover:not(:disabled)::before { background:rgba(255,255,255,.06); }
+  .ans-btn:hover:not(:disabled) { transform:scale(1.02); }
+  .ans-btn:active:not(:disabled) { transform:scale(.97); }
+  .ans-btn:disabled { cursor:default; }
+  .ans-btn[data-idx="0"] { background:#d62d44; }
+  .ans-btn[data-idx="1"] { background:#2563eb; }
+  .ans-btn[data-idx="2"] { background:#d97706; }
+  .ans-btn[data-idx="3"] { background:#16a34a; }
+  .ans-icon { width:36px; height:36px; border-radius:10px; background:rgba(255,255,255,.18); display:flex; align-items:center; justify-content:center; font-size:1.1rem; flex-shrink:0; }
+  .ans-btn.correct { border-color:var(--g); box-shadow:0 0 0 3px rgba(0,230,118,.3); animation:correctPop .4s cubic-bezier(.34,1.56,.64,1); }
+  .ans-btn.wrong { opacity:.35; transform:scale(.97); }
+  .ans-btn.correct-reveal { border-color:var(--g); box-shadow:0 0 0 3px rgba(0,230,118,.3); }
+  @keyframes correctPop { from{transform:scale(.95)} to{transform:scale(1)} }
+
+  /* ── FEEDBACK ── */
+  .fb-overlay { position:fixed; inset:0; z-index:50; display:flex; align-items:center; justify-content:center; pointer-events:none; opacity:0; transition:opacity .25s; }
+  .fb-overlay.show { opacity:1; }
+  .fb-box {
+    background:var(--card); border-radius:24px; padding:2rem 3rem;
+    text-align:center; box-shadow:0 30px 80px rgba(0,0,0,.6);
+    border:2px solid transparent; transform:scale(.8);
+    transition:transform .3s cubic-bezier(.34,1.56,.64,1);
+  }
+  .fb-overlay.show .fb-box { transform:scale(1); }
+  .fb-emoji { font-size:3.5rem; margin-bottom:.5rem; }
+  .fb-label { font-size:1.6rem; font-weight:800; margin-bottom:.3rem; }
+  .fb-pts { font-size:1rem; color:var(--gold); font-weight:700; }
+
+  /* ── RESULT ── */
+  #result {
+    background:radial-gradient(ellipse at 50% 0%,#1a0a2e,var(--bg) 60%);
+    align-items:center; justify-content:flex-start; padding:2rem;
+  }
+  .result-inner { width:100%; max-width:600px; margin:0 auto; text-align:center; }
+  .res-trophy { font-size:4.5rem; margin-bottom:.5rem; animation:trophySpin .6s cubic-bezier(.34,1.56,.64,1) both; }
+  @keyframes trophySpin { from{transform:scale(0) rotate(-180deg)} to{transform:scale(1) rotate(0deg)} }
+  .res-title { font-size:1.8rem; font-weight:900; background:linear-gradient(135deg,var(--gold),#ff9e00); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; margin-bottom:.3rem; }
+  .res-name { font-size:1.1rem; color:var(--muted); margin-bottom:.5rem; }
+  .score-big { font-size:3.5rem; font-weight:900; line-height:1; background:linear-gradient(135deg,var(--b),var(--p)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; margin:.75rem 0 .25rem; }
+  .score-sub { color:var(--muted); font-size:.9rem; margin-bottom:1.5rem; }
+
+  /* Leaderboard */
+  .lb-card { background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08); border-radius:20px; padding:1.25rem; width:100%; margin-bottom:1.5rem; }
+  .lb-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:1rem; }
+  .lb-title { font-weight:700; font-size:1rem; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .lb-count { font-size:.8rem; color:var(--muted); }
+  .lb-loading { text-align:center; padding:1rem; color:var(--muted); font-size:.9rem; }
+  .lb-row {
+    display:flex; align-items:center; gap:.75rem;
+    padding:.6rem .5rem; border-radius:12px;
+    transition:background .2s;
+    font-size:.95rem;
+  }
+  .lb-row.me { background:rgba(123,47,255,.18); border:1px solid rgba(123,47,255,.3); }
+  .lb-rank { font-size:1.2rem; min-width:2rem; text-align:center; }
+  .lb-name { flex:1; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .lb-score { font-weight:800; color:var(--gold); white-space:nowrap; }
+  .lb-correct { font-size:.8rem; color:var(--muted); white-space:nowrap; }
+
+  .btn-restart { background:linear-gradient(135deg,var(--p),var(--r)); color:#fff; border:none; cursor:pointer; font-family:'Kanit',sans-serif; font-size:1.1rem; font-weight:700; padding:.9rem 2.5rem; border-radius:50px; transition:all .2s; box-shadow:0 8px 25px rgba(123,47,255,.4); }
+  .btn-restart:hover { transform:translateY(-2px); box-shadow:0 12px 35px rgba(123,47,255,.6); }
+
+  .confetti-piece { position:fixed; pointer-events:none; z-index:100; border-radius:2px; animation:confettiFall 3s ease-in forwards; }
+  @keyframes confettiFall { 0%{transform:translateY(-20px) rotate(0deg);opacity:1} 100%{transform:translateY(110vh) rotate(720deg);opacity:0} }
+
+  .fade-in { animation:fadeIn .4s ease both; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+</style>
+</head>
+<body>
+
+<div id="particles"></div>
+
+<!-- WELCOME -->
+<div id="welcome" class="screen active">
+  <div class="logo">💎</div>
+  <h1 class="title-main">Longevity<br>Skincare Quiz</h1>
+  <p class="title-sub">Beyond Anti-Aging: The New Era of Longevity Skincare</p>
+  <div class="badges">
+    <div class="badge"><b>10</b> คำถาม</div>
+    <div class="badge"><b>20</b> วินาที / ข้อ</div>
+    <div class="badge"><b>1000</b> คะแนน / ข้อ</div>
+  </div>
+  <div class="name-box">
+    <label>✏️ กรอกชื่อของคุณก่อนเริ่มเล่น</label>
+    <input id="nameInput" class="name-input" type="text" placeholder="ชื่อ-นามสกุล หรือชื่อเล่น" maxlength="30" oninput="checkName()">
+  </div>
+  <button id="btnStart" class="btn-start" onclick="startQuiz()" disabled>🚀 เริ่มเลย!</button>
+</div>
+
+<!-- QUIZ -->
+<div id="quiz" class="screen">
+  <div class="quiz-header">
+    <div class="q-counter" id="qCounter">1 / 10</div>
+    <div class="prog-wrap"><div class="prog-fill" id="progBar" style="width:10%"></div></div>
+    <div class="score-disp" id="scoreDisp">⭐ 0</div>
+  </div>
+  <div class="timer-section">
+    <div class="timer-ring">
+      <svg viewBox="0 0 90 90">
+        <circle class="t-bg" cx="45" cy="45" r="40"/>
+        <circle class="t-arc" id="tArc" cx="45" cy="45" r="40"/>
+      </svg>
+      <div class="t-num" id="tNum">20</div>
+    </div>
+  </div>
+  <div class="q-area fade-in" id="qArea">
+    <div class="q-chip" id="qChip">ข้อที่ 1</div>
+    <div class="q-text" id="qText"></div>
+    <div class="ans-grid" id="ansGrid"></div>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div id="result" class="screen">
+  <div class="result-inner">
+    <div class="res-trophy" id="resTrophy">🏆</div>
+    <div class="res-title" id="resTitle">ยอดเยี่ยม!</div>
+    <div class="res-name" id="resName"></div>
+    <div class="score-big" id="scoreBig">0</div>
+    <div class="score-sub" id="scoreSub">จากทั้งหมด 1000 คะแนน</div>
+
+    <div class="lb-card">
+      <div class="lb-header">
+        <div class="lb-title">🏅 Leaderboard</div>
+        <div class="lb-count" id="lbCount"></div>
+      </div>
+      <div id="lbList"><div class="lb-loading">⏳ กำลังโหลด...</div></div>
+    </div>
+
+    <button class="btn-restart" onclick="restartQuiz()">🔄 เล่นอีกครั้ง</button>
+  </div>
+</div>
+
+<!-- FEEDBACK -->
+<div class="fb-overlay" id="fbOverlay">
+  <div class="fb-box" id="fbBox">
+    <div class="fb-emoji" id="fbEmoji">✅</div>
+    <div class="fb-label" id="fbLabel">ถูกต้อง!</div>
+    <div class="fb-pts" id="fbPts">+100 คะแนน</div>
+  </div>
+</div>
+
+<script>
+/* ── DATA ── */
+const QS = [
+  { q:'หากต้องการ \u201cRetinol-like effect\u201d ที่อ่อนโยนกว่า ควรเลือกสารอะไร?',
+    opts:['Vitamin C','AHA','Bakuchiol Pure Plus','Zinc PCA'], ans:2,
+    icons:['☀️','🧴','🌿','🔬'] },
+  { q:'จุดเด่นของเทคโนโลยีการสกัด Bakuchiol Pure Plus คืออะไร?',
+    opts:['Supercritical CO₂ Extraction','Steam Extraction','Hexane Extraction','Water Extraction'], ans:0,
+    icons:['💨','♨️','⚗️','💧'] },
+  { q:'Clair Renovia ถูกออกแบบมาเพื่อดูแลปัญหาผิวสอดคล้องกับคอนเซปใด?',
+    opts:['Anti-acne','Skin Longevity','Whitening','SPF Booster'], ans:1,
+    icons:['🫧','⏳','✨','🛡️'] },
+  { q:'ข้อใดคือจุดเด่นของ Bakuchiol Pure Plus?',
+    opts:['กลิ่นอ่อน สีอ่อน','ลดริ้วรอยที่คอได้ชัดเจน','Natural Origin index 1.0','ถูกทุกข้อ'], ans:3,
+    icons:['👃','🦢','🌱','✅'] },
+  { q:'SpringMint ใน Clair Renovia มีคุณสมบัติเด่นในด้านใด?',
+    opts:['ป้องกันการรั่วไหลของ ATP','ป้องกันการสลายของ Hyaluronic acid','ป้องกันผิวจากแสงแดด','ปกป้องผิวจากมลภาวะ'], ans:0,
+    icons:['⚡','💦','☀️','🌫️'] },
+  { q:'Clair Renovia เป็น Total Aging ที่รวมสารออกฤทธิ์ทั้งหมดกี่ชนิด?',
+    opts:['7','8','9','10'], ans:2,
+    icons:['7️⃣','8️⃣','9️⃣','🔟'] },
+  { q:'เพราะเหตุใด Bakuchiol Pure Plus จึงเหมาะสำหรับผิว sensitive มากกว่า Retinol?',
+    opts:['มีสีใสกว่า','มี molecular weight ต่ำกว่า','ระคายเคืองผิวน้อยกว่าและมีความเสถียรดี','ไม่ต้องใช้สารกันเสีย'], ans:2,
+    icons:['🎨','⚖️','🌸','🚫'] },
+  { q:'ข้อใดไม่ใช่คุณสมบัติของ Clair Renovia?',
+    opts:['Total Anti-aging','Skin Vitality Care','Healthy looking Skin','ผิดทุกข้อ'], ans:3,
+    icons:['⏪','💪','✨','❌'] },
+  { q:'เหตุใดการดูแล Anti-aging จึงควรเริ่มตั้งแต่อายุยังน้อย?',
+    opts:['เพื่อทำให้ผิวขาวเร็วขึ้น','เพื่อเพิ่มการผลิตน้ำมันผิว','เพื่อรักษาความอ่อนเยาว์ของผิวได้นานขึ้น','เพื่อป้องกันการเกิดสิวอุดตัน'], ans:2,
+    icons:['🤍','💧','🌟','🫣'] },
+  { q:'เมื่อพูดถึง \u201cHappiness Ingredient\u201d คุณนึกถึงสารใดใน Clair Renovia?',
+    opts:['Ougon liquid B','HappiClov','Biobenefity','BabyColla'], ans:1,
+    icons:['🌾','🍀','🧬','👶'] }
+];
+
+/* ── STATE ── */
+let curQ=0, score=0, answered=false, timerInt=null, timeLeft=20;
+let results=[], playerName='';
+
+/* ── PARTICLES ── */
+(()=>{
+  const c=document.getElementById('particles');
+  const cols=['#7b2fff','#ff4d6d','#00d4ff','#ffd700'];
+  for(let i=0;i<25;i++){
+    const p=document.createElement('div'); p.className='particle';
+    const s=Math.random()*12+4;
+    p.style.cssText=`width:${s}px;height:${s}px;left:${Math.random()*100}%;background:${cols[Math.floor(Math.random()*4)]};animation-duration:${Math.random()*14+8}s;animation-delay:${Math.random()*10}s;`;
+    c.appendChild(p);
+  }
+})();
+
+/* ── NAV ── */
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function checkName(){
+  const v=document.getElementById('nameInput').value.trim();
+  document.getElementById('btnStart').disabled = v.length<2;
+}
+
+/* ── START ── */
+function startQuiz(){
+  playerName=document.getElementById('nameInput').value.trim();
+  if(!playerName) return;
+  curQ=0; score=0; results=[];
+  show('quiz'); renderQ();
+}
+
+/* ── RENDER Q ── */
+function renderQ(){
+  answered=false;
+  const q=QS[curQ], n=QS.length;
+  document.getElementById('qCounter').textContent=`${curQ+1} / ${n}`;
+  document.getElementById('progBar').style.width=`${((curQ+1)/n)*100}%`;
+  document.getElementById('scoreDisp').textContent=`⭐ ${score}`;
+  document.getElementById('qChip').textContent=`ข้อที่ ${curQ+1}`;
+  document.getElementById('qText').textContent=q.q;
+  const grid=document.getElementById('ansGrid'); grid.innerHTML='';
+  q.opts.forEach((opt,i)=>{
+    const b=document.createElement('button');
+    b.className='ans-btn'; b.dataset.idx=i;
+    b.innerHTML=`<span class="ans-icon">${q.icons[i]}</span>${opt}`;
+    b.onclick=()=>handleAns(i);
+    grid.appendChild(b);
+  });
+  const area=document.getElementById('qArea');
+  area.classList.remove('fade-in'); void area.offsetWidth; area.classList.add('fade-in');
+  startTimer();
+}
+
+/* ── TIMER ── */
+function startTimer(){
+  timeLeft=20; clearInterval(timerInt); updateTimer(20);
+  timerInt=setInterval(()=>{ timeLeft--; updateTimer(timeLeft); if(timeLeft<=0){ clearInterval(timerInt); if(!answered) timeUp(); }},1000);
+}
+function updateTimer(t){
+  const arc=document.getElementById('tArc'), num=document.getElementById('tNum');
+  arc.style.strokeDashoffset=251.2*(1-t/20);
+  const col=t>10?'#00d4ff':t>5?'#ffd700':'#ff4d6d';
+  arc.style.stroke=col; num.style.color=col; num.textContent=t;
+}
+
+/* ── ANSWER ── */
+function handleAns(sel){
+  if(answered) return; answered=true; clearInterval(timerInt);
+  const q=QS[curQ], ok=sel===q.ans;
+  const pts=ok?Math.round(100+900*(timeLeft/20)):0;
+  if(ok) score+=pts;
+  results.push({correct:ok,pts});
+  document.querySelectorAll('.ans-btn').forEach((b,i)=>{
+    b.disabled=true;
+    if(i===q.ans) b.classList.add('correct-reveal');
+    else if(i===sel&&!ok) b.classList.add('wrong');
+  });
+  if(ok) document.querySelectorAll('.ans-btn')[sel].classList.add('correct');
+  showFB(ok,pts,false);
+  setTimeout(()=>{ hideFB(); curQ++; curQ<QS.length?renderQ():endGame(); },1600);
+}
+function timeUp(){
+  answered=true; results.push({correct:false,pts:0});
+  const q=QS[curQ];
+  document.querySelectorAll('.ans-btn').forEach((b,i)=>{ b.disabled=true; if(i===q.ans) b.classList.add('correct-reveal'); });
+  showFB(false,0,true);
+  setTimeout(()=>{ hideFB(); curQ++; curQ<QS.length?renderQ():endGame(); },1600);
+}
+
+/* ── FEEDBACK ── */
+function showFB(ok,pts,tu){
+  const ov=document.getElementById('fbOverlay'), bx=document.getElementById('fbBox');
+  document.getElementById('fbEmoji').textContent=tu?'⏰':ok?'🎉':'❌';
+  document.getElementById('fbLabel').textContent=tu?'หมดเวลา!':ok?'ถูกต้อง!':'ผิด!';
+  document.getElementById('fbPts').textContent=ok?`+${pts} คะแนน`:'+0 คะแนน';
+  bx.style.borderColor=ok?'#00e676':'#ff4d6d';
+  ov.classList.add('show');
+}
+function hideFB(){ document.getElementById('fbOverlay').classList.remove('show'); }
+
+/* ── END GAME ── */
+async function endGame(){
+  const correct=results.filter(r=>r.correct).length;
+  const pct=score/(QS.length*1000);
+  let trophy='📚',title='ลองใหม่อีกครั้งนะ!';
+  if(pct>=.9){trophy='🏆';title='เก่งสุดๆ! ผ่านเลย!';}
+  else if(pct>=.7){trophy='🥈';title='ดีมาก! เกือบเต็ม!';}
+  else if(pct>=.5){trophy='🥉';title='ผ่านได้! พยายามต่อไปนะ';}
+  document.getElementById('resTrophy').textContent=trophy;
+  document.getElementById('resTitle').textContent=title;
+  document.getElementById('resName').textContent=`👤 ${playerName}`;
+  document.getElementById('scoreBig').textContent=score;
+  document.getElementById('scoreSub').textContent=`ตอบถูก ${correct}/${QS.length} ข้อ • คะแนนเต็ม ${QS.length*1000}`;
+  show('result');
+  if(pct>=.7) confetti();
+
+  // Save score
+  await saveScore(playerName, score, correct);
+  // Load leaderboard
+  await loadLeaderboard(playerName);
+}
+
+/* ── GOOGLE SHEETS ── */
+const GS_URL = 'https://script.google.com/macros/s/AKfycby3GUIey-Xay1gxdNUguRVjdEr-0HM4UnK1bncBTPLxY0MOME-Y4-be3K9QMMshXvmB9A/exec';
+
+async function saveScore(name, sc, correct){
+  try {
+    await fetch(GS_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, score: sc, correct })
+    });
+  } catch(e){ console.error('Save error', e); }
+}
+
+async function loadLeaderboard(myName){
+  const listEl = document.getElementById('lbList');
+  try {
+    const res = await fetch(GS_URL + '?t=' + Date.now());
+    const raw = await res.json();
+
+    // raw = [{ts, name, score, correct}, ...]
+    // filter out header row (ts=="") and empty rows
+    let board = raw.filter(r => r.name && r.score !== '' && r.name !== 'name');
+
+    // keep best score per name
+    const map = {};
+    board.forEach(r => {
+      const sc = Number(r.score);
+      if(!map[r.name] || sc > map[r.name].score){
+        map[r.name] = { name: r.name, score: sc, correct: Number(r.correct) };
+      }
+    });
+    board = Object.values(map).sort((a,b) => b.score - a.score);
+
+    document.getElementById('lbCount').textContent = `${board.length} คน`;
+    if(board.length === 0){ listEl.innerHTML = '<div class="lb-loading">ยังไม่มีข้อมูล</div>'; return; }
+
+    const medals = ['🥇','🥈','🥉'];
+    listEl.innerHTML = board.slice(0,20).map((r,i) => {
+      const isMe = r.name === myName;
+      const rank = medals[i] || `${i+1}`;
+      return `<div class="lb-row${isMe?' me':''}">
+        <span class="lb-rank">${rank}</span>
+        <span class="lb-name">${escHtml(r.name)}${isMe?' 👈':''}</span>
+        <span class="lb-correct">${r.correct}/${QS.length}</span>
+        <span class="lb-score">⭐ ${r.score}</span>
+      </div>`;
+    }).join('');
+  } catch(e){
+    listEl.innerHTML = '<div class="lb-loading">⚠️ โหลด leaderboard ไม่ได้</div>';
+    console.error('Load error', e);
+  }
+}
+
+function escHtml(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+/* ── CONFETTI ── */
+function confetti(){
+  const cols=['#ff4d6d','#7b2fff','#00d4ff','#ffd700','#00e676'];
+  for(let i=0;i<80;i++){
+    setTimeout(()=>{
+      const c=document.createElement('div'); c.className='confetti-piece';
+      c.style.cssText=`left:${Math.random()*100}vw;top:-10px;background:${cols[~~(Math.random()*5)]};width:${Math.random()*8+5}px;height:${Math.random()*8+5}px;animation-duration:${Math.random()*2+2}s;animation-delay:${Math.random()*.5}s;`;
+      document.body.appendChild(c); setTimeout(()=>c.remove(),4000);
+    },i*30);
+  }
+}
+
+/* ── RESTART ── */
+function restartQuiz(){ curQ=0; score=0; results=[]; show('welcome'); }
+</script>
+</body>
+</html>
